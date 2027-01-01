@@ -6,7 +6,7 @@ import { getAccount } from "@/lib/data";
 import { eq, isNull, one } from "@/lib/db";
 import { getDomain } from "@/lib/domains";
 import { fecha } from "@/lib/format-utils";
-import { limitsFor, priceLabel } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { billingOf, stripeEnabled } from "@/lib/stripe";
 import { usedWeek } from "@/lib/rate";
 
@@ -48,7 +48,7 @@ export default async function PanelPremiumPage({ searchParams }: { searchParams:
         <p className="banner banner-info">
           {billing.cancelAtPeriodEnd
             ? `Has cancelado tu suscripción: sigues con Premium hasta el ${fecha(billing.periodEnd)}. Puedes reactivarla en «Gestionar mi suscripción».`
-            : `Tu suscripción se renueva el ${fecha(billing.periodEnd)} por ${priceLabel()}.`}
+            : `Tu suscripción se renueva el ${fecha(billing.periodEnd)}. El importe y las facturas están en «Gestionar mi suscripción».`}
         </p>
       )}
 

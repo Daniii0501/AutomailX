@@ -22,10 +22,10 @@ export const PRO = { ...COMMON, writesPerWeek: 150 } as const;
 export const limitsFor = (plan: PlanId) => (plan === "pro" ? PRO : FREE);
 
 /** Precio de Premium: euros al mes, IVA incluido. Cámbialo aquí (y la web crea el precio nuevo en Stripe sola). */
-export const PRICE = { monthly: 12.7 } as const;
+export const PRICE = { monthly: 19.7 } as const;
 /** En céntimos, para Stripe. */
 export const PRICE_CENTS = Math.round(PRICE.monthly * 100);
-/** "12,70 €" */
+/** "19,70 €" */
 export const priceLabel = () => `${PRICE.monthly.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 export const PREMIUM_FEATURES = [

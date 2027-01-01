@@ -103,6 +103,16 @@ export async function select<T>(table: string, params: Params = {}): Promise<T[]
   return (await parse<T[]>(await request("GET", table, { params }))) ?? [];
 }
 
+/** Todas las filas: Supabase devuelve 1.000 como mucho por petición. `order` debe ser único (por defecto, id). */
+export async function selectAll<T>(table: string, params: Params = {}): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const page = await select<T>(table, { order: "id.asc", ...params, limit: 1000, offset: out.length });
+    out.push(...page);
+    if (page.length < 1000) return out;
+  }
+}
+
 /** Primera fila o null. */
 export async function one<T>(table: string, params: Params = {}): Promise<T | null> {
   const rows = await select<T>(table, { ...params, limit: 1 });

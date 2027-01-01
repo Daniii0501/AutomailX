@@ -3,29 +3,27 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { FREE, priceLabel, type PlanId } from "@/lib/plans";
+import { isPaid, PLAN_LISTS, planName, priceLabel, type PaidPlan, type PlanId } from "@/lib/plans";
 
 type Props = {
   /** public: portada y /premium. app: dentro del panel. */
   context: "public" | "app";
   plan?: PlanId;
-  /** Pago con tarjeta activado (Stripe). Si no, se solicita Premium y lo activa el administrador. */
+  /** Pago con tarjeta activado (Stripe). Si no, se solicita el plan y lo activa el administrador. */
   checkout?: boolean;
   /** Tiene suscripción con tarjeta (puede abrir el portal de Stripe). */
   hasCustomer?: boolean;
   requested?: boolean;
+  /** La base de datos ya admite Empresa. */
+  businessOn?: boolean;
 };
 
-const FREE_LIST = [
-  `${FREE.writesPerWeek} newsletters a la semana`,
-  `${FREE.writers} redactores con personalidad`,
-  `Hasta ${FREE.subscribers} suscriptores`,
-  "Métricas de tus campañas",
-  "Temas programados",
-  "Envío desde el dominio de AutoMailX",
-];
-
-const PRO_LIST = ["Newsletters sin límite", "Tu propio dominio: hola@tunegocio.com", "Métricas completas con tu dominio", "Todo lo del plan gratis"];
+const PITCH: Record<PlanId, string> = {
+  free: "Para empezar y probar.",
+  pro: "Para negocios que envían en serio.",
+  business: "Para empresas con listas grandes.",
+};
+const ORDER: PlanId[] = ["free", "pro", "business"];
 
 function Check({ strong }: { strong?: boolean }) {
   return (
@@ -35,93 +33,81 @@ function Check({ strong }: { strong?: boolean }) {
   );
 }
 
-export default function PricingCards({ context, plan = "free", checkout = false, hasCustomer = false, requested = false }: Props) {
+export default function PricingCards({ context, plan = "free", checkout = false, hasCustomer = false, requested = false, businessOn = true }: Props) {
   const [sent, setSent] = useState(requested);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const isPro = plan === "pro";
+  const [busy, setBusy] = useState<PaidPlan | "">("");
+  const [error, setError] = useState<{ plan: PaidPlan; text: string } | null>(null);
 
-  async function go(path: string, redirect: boolean) {
-    setBusy(true);
-    setError("");
+  async function go(card: PaidPlan, path: string) {
+    setBusy(card);
+    setError(null);
     try {
-      const r = await api<{ url?: string }>(path, { body: {} });
-      if (redirect && r.url) {
+      const r = await api<{ url?: string }>(path, { body: { plan: card } });
+      if (r.url) {
         window.location.href = r.url;
         return; // seguimos "ocupados" mientras se abre Stripe
       }
       setSent(true);
     } catch (e) {
-      setError((e as Error).message);
+      setError({ plan: card, text: (e as Error).message });
     }
-    setBusy(false);
+    setBusy("");
   }
 
-  let cta: React.ReactNode;
-  if (context === "public") {
-    cta = <Link href="/login" className="btn btn-primary w-full">Empezar y pasar a Premium</Link>;
-  } else if (isPro) {
-    cta = hasCustomer ? (
-      <button className="btn btn-soft w-full" onClick={() => go("/api/billing/portal", true)} disabled={busy}>
-        {busy ? "Abriendo…" : "Gestionar mi suscripción"}
-      </button>
-    ) : (
-      <p className="rounded-full bg-[#f1edff] py-3 text-center font-semibold text-brand">✓ Es tu plan actual</p>
-    );
-  } else if (checkout) {
-    cta = (
-      <button className="btn btn-primary w-full" onClick={() => go("/api/billing/checkout", true)} disabled={busy}>
-        {busy ? "Abriendo el pago seguro…" : "Pagar con tarjeta"}
-      </button>
-    );
-  } else if (sent) {
-    cta = <p className="banner banner-ok text-sm">¡Recibido! Te escribiremos a tu correo para activar Premium. Suele ser en menos de 24 horas.</p>;
-  } else {
-    cta = (
-      <button className="btn btn-primary w-full" onClick={() => go("/api/premium/request", false)} disabled={busy}>
-        {busy ? "Enviando…" : "Quiero Premium"}
+  function cta(card: PlanId): React.ReactNode {
+    const main = card === "pro" ? "btn-primary" : "btn-soft";
+    if (context === "public") return <Link href="/login" className={`btn ${main} w-full`}>{card === "free" ? "Empezar gratis" : `Empezar con ${planName(card)}`}</Link>;
+    if (card === plan && !(isPaid(card) && hasCustomer)) return <p className="rounded-full bg-[#f4f2ef] py-3 text-center font-semibold text-muted">Tu plan actual</p>;
+    if (card === "free") return null;
+    if (card === plan || ORDER.indexOf(card) < ORDER.indexOf(plan)) {
+      // Facturas, tarjeta, bajar de plan y cancelar: todo en el portal de Stripe.
+      if (!hasCustomer) return null;
+      return (
+        <button className="btn btn-soft w-full" onClick={() => go(card, "/api/billing/portal")} disabled={!!busy}>
+          {busy === card ? "Abriendo…" : card === plan ? "Gestionar mi suscripción" : `Cambiar a ${planName(card)}`}
+        </button>
+      );
+    }
+    if (card === "business" && !businessOn) return <p className="rounded-full bg-[#f4f2ef] py-3 text-center font-semibold text-muted">Disponible muy pronto</p>;
+    if (checkout)
+      return (
+        <button className={`btn ${plan === "pro" ? "btn-primary" : main} w-full`} onClick={() => go(card, "/api/billing/checkout")} disabled={!!busy}>
+          {busy === card ? "Abriendo el pago seguro…" : hasCustomer && isPaid(plan) ? `Cambiar a ${planName(card)}` : `Contratar ${planName(card)}`}
+        </button>
+      );
+    if (sent) return <p className="banner banner-ok text-sm">¡Recibido! Te escribiremos a tu correo para activarlo.</p>;
+    return (
+      <button className={`btn ${main} w-full`} onClick={() => go(card, "/api/premium/request")} disabled={!!busy}>
+        {busy === card ? "Enviando…" : `Quiero ${planName(card)}`}
       </button>
     );
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {/* Gratis */}
-      <div className="card flex flex-col p-6">
-        <p className="text-lg font-bold">Gratis</p>
-        <p className="mt-1 text-sm text-muted">Para empezar y probar.</p>
-        <p className="mt-4 text-4xl font-bold">0 €</p>
-        <ul className="mt-5 flex-1 space-y-2.5 text-sm">
-          {FREE_LIST.map((f) => <li key={f} className="flex gap-2"><Check />{f}</li>)}
-        </ul>
-        <div className="mt-6">
-          {context === "public" ? (
-            <Link href="/login" className="btn btn-soft w-full">Empezar gratis</Link>
-          ) : !isPro ? (
-            <p className="rounded-full bg-[#f4f2ef] py-3 text-center font-semibold text-muted">Tu plan actual</p>
-          ) : null}
+    <div className={`grid gap-4 ${context === "public" ? "md:grid-cols-3" : "lg:grid-cols-3"}`}>
+      {ORDER.map((card) => (
+        <div key={card} className={`card relative flex flex-col p-6 ${card === "pro" ? "ring-2 ring-brand" : ""}`}>
+          <div className="flex min-h-7 items-center justify-between gap-2">
+            <p className="text-lg font-bold">{planName(card)}</p>
+            {card === "pro" && plan === "free" && <span className="pill bg-brand text-white">Recomendado</span>}
+          </div>
+          <p className="mt-1 text-sm text-muted">{PITCH[card]}</p>
+          <p className="mt-4 whitespace-nowrap">
+            <span className="text-3xl font-bold">{isPaid(card) ? priceLabel(card) : "0 €"}</span>
+            {isPaid(card) && <span className="text-muted"> / mes</span>}
+          </p>
+          <p className="text-xs text-muted">{isPaid(card) ? "IVA incluido. Cancela cuando quieras." : "Sin tarjeta."}</p>
+          <ul className="mt-5 flex-1 space-y-2.5 text-sm">
+            {PLAN_LISTS[card].map((f) => <li key={f} className="flex min-w-0 gap-2"><Check strong={isPaid(card)} /><span className="min-w-0 break-words">{f}</span></li>)}
+          </ul>
+          <div className="mt-6 space-y-2">
+            {cta(card)}
+            {error?.plan === card && <p role="alert" className="banner banner-err text-sm">{error.text}</p>}
+          </div>
         </div>
-      </div>
-
-      {/* Premium */}
-      <div className="card relative flex flex-col overflow-hidden p-6 ring-2 ring-brand">
-        <span className="pill absolute top-5 right-5 bg-brand text-white">Recomendado</span>
-        <p className="text-lg font-bold">Premium</p>
-        <p className="mt-1 text-sm text-muted">Para negocios que envían en serio.</p>
-        <p className="mt-4">
-          <span className="text-4xl font-bold">{priceLabel()}</span>
-          <span className="text-muted"> / mes</span>
-        </p>
-        <p className="text-xs text-muted">IVA incluido. Sin permanencia: cancela cuando quieras.</p>
-        <ul className="mt-5 flex-1 space-y-2.5 text-sm">
-          {PRO_LIST.map((f, i) => <li key={f} className={`flex gap-2 ${i < 2 ? "font-semibold" : ""}`}><Check strong />{f}</li>)}
-        </ul>
-        <div className="mt-6 space-y-2">
-          {cta}
-          {context === "app" && checkout && !isPro && <p className="text-center text-xs text-muted">🔒 Pago seguro con Stripe. No guardamos tu tarjeta.</p>}
-          {error && <p role="alert" className="banner banner-err text-sm">{error}</p>}
-        </div>
-      </div>
+      ))}
+      {context === "app" && checkout && <p className="text-center text-xs text-muted lg:col-span-3">🔒 Pago seguro con Stripe. No guardamos tu tarjeta. «Ilimitado» está sujeto a un <Link href="/terminos" className="underline">uso razonable</Link>.</p>}
+      {context === "public" && <p className="text-center text-xs text-muted md:col-span-3">«Ilimitado» está sujeto a un <Link href="/terminos" className="underline">uso razonable</Link>.</p>}
     </div>
   );
 }

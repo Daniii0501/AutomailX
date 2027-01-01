@@ -1,9 +1,9 @@
 import { reviseNewsletter } from "@/lib/ai";
-import { getNewsletter, getWriter, parseContent } from "@/lib/data";
+import { getAccount, getNewsletter, getWriter, parseContent } from "@/lib/data";
 import { eq, update } from "@/lib/db";
 import { authed, fail, json, readBody } from "@/lib/http";
 import { lookOf, writerFromRow } from "@/lib/newsletter";
-import { FREE } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { hit } from "@/lib/rate";
 import { clean } from "@/lib/util";
 
@@ -20,7 +20,7 @@ export const POST = authed<P>(async (req, user, { id }) => {
   const instruction = clean(b.instruction, 500);
   if (instruction.length < 3) return fail("Dile qué quieres cambiar.");
   const current = parseContent(b.content) ?? n.content;
-  if (!(await hit(`revise:${user.id}`, FREE.revisionsPerDay))) return fail("Has llegado al límite de cambios de hoy.", 429);
+  if (!(await hit(`revise:${user.id}`, limitsFor((await getAccount(user.id)).plan).revisionsPerDay))) return fail("Has llegado al límite de cambios de hoy.", 429);
 
   const writer =
     (await getWriter(user.id, n.writer_id)) ??

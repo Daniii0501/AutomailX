@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { fecha } from "@/lib/format-utils";
+import { isPaid, planName, type PlanId } from "@/lib/plans";
 
 type Row = {
   id: string;
   email: string;
-  plan: "free" | "pro";
+  plan: PlanId;
   is_admin: boolean;
   created_at: string;
   domain: string | null;
@@ -63,7 +64,7 @@ export default function AdminUsers({ rows }: { rows: Row[] }) {
   const [q, setQ] = useState("");
   const shown = rows.filter((r) => r.email.includes(q.trim().toLowerCase()));
 
-  async function setPlan(r: Row, plan: "free" | "pro") {
+  async function setPlan(r: Row, plan: PlanId) {
     if (plan === "free" && !confirm(`¿Pasar ${r.email} al plan gratis? Si tiene dominio propio, dejará de usarse.`)) return;
     setBusy(r.id);
     setErr("");
@@ -86,9 +87,9 @@ export default function AdminUsers({ rows }: { rows: Row[] }) {
           <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{r.email} {r.is_admin && <span className="pill bg-[#f4f2ef] text-muted">admin</span>}</p>
-              {r.request && r.plan !== "pro" && (
+              {r.request && !isPaid(r.plan) && (
                 <p className="mt-0.5 text-xs font-semibold text-brand">
-                  Quiere Premium {r.request.billing === "yearly" ? "anual" : "mensual"} · lo pidió el {fecha(r.request.created_at, true)}
+                  Quiere un plan de pago · lo pidió el {fecha(r.request.created_at, true)}
                 </p>
               )}
               <p className="text-xs text-muted">
@@ -96,10 +97,15 @@ export default function AdminUsers({ rows }: { rows: Row[] }) {
                 {r.domain ? ` · ${r.domain} (${r.domainStatus === "verified" ? "verificado" : "pendiente"})` : ""}
               </p>
             </div>
-            <span className={`pill ${r.plan === "pro" ? "bg-[#f1edff] text-brand" : "bg-[#f4f2ef] text-muted"}`}>{r.plan === "pro" ? "Premium" : "Gratis"}</span>
-            <button className="btn btn-soft !px-3 !py-1.5 text-sm" disabled={busy === r.id} onClick={() => setPlan(r, r.plan === "pro" ? "free" : "pro")}>
-              {busy === r.id ? "…" : r.plan === "pro" ? "Pasar a gratis" : "Hacer Premium"}
-            </button>
+            <select
+              className="input !w-auto !py-1.5 text-sm"
+              aria-label={`Plan de ${r.email}`}
+              value={r.plan}
+              disabled={busy === r.id}
+              onChange={(e) => setPlan(r, e.target.value as PlanId)}
+            >
+              {(["free", "pro", "business"] as const).map((p) => <option key={p} value={p}>{planName(p)}</option>)}
+            </select>
           </li>
         ))}
         {shown.length === 0 && <li className="px-4 py-6 text-center text-muted">Nadie con ese correo.</li>}

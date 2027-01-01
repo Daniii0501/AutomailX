@@ -9,7 +9,7 @@ import { getAccount, listWriters } from "@/lib/data";
 import { count, eq } from "@/lib/db";
 import { mailEnabled } from "@/lib/email";
 import { lookOf } from "@/lib/newsletter";
-import { FREE, limitsFor } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { usedWeek } from "@/lib/rate";
 
 export default async function PanelHome() {
@@ -103,7 +103,7 @@ export default async function PanelHome() {
               <span className="text-sm font-semibold text-muted">Editar</span>
             </Link>
           ))}
-          {writers.length < FREE.writers && (
+          {writers.length < limitsFor(account.plan).writers && (
             <Link href="/panel/redactores/nuevo" className="flex items-center justify-center rounded-3xl border border-dashed border-line p-4 text-sm font-semibold text-muted hover:bg-white">
               + Contratar otro redactor
             </Link>

@@ -27,7 +27,7 @@ export const GET = open(async (req) => {
   let done = 0;
   let failed = 0;
   for (const t of due) {
-    if (Date.now() - started > 230_000) break; // lo que no dé tiempo, en la siguiente pasada
+    if (Date.now() - started > 170_000) break; // lo que no dé tiempo, en la siguiente pasada
     const user = await one<{ id: string; email: string }>("users", { select: "id,email", id: eq(t.user_id) });
     if (!user) continue;
     const r = await runTopic(t, user, base, { allowSend: true });

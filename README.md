@@ -35,18 +35,21 @@ Requiere que `RESEND_API_KEY` tenga permiso «Full access».
 
 ## Premium
 
-Límites, precio y ventajas en `lib/plans.ts` (gratis: 8 newsletters por semana; Premium: sin límite
-práctico, dominio propio). Páginas: `/premium` (pública) y `/panel/premium`. Mientras
-`CHECKOUT_ENABLED` sea `false`, «Quiero Premium» guarda una solicitud (`premium_requests`) y avisa
-por correo a los administradores, que activan el plan en `/panel/admin`.
+Tres planes, con límites y precios en `lib/plans.ts`: Gratis, Premium (`pro`) y Empresa (`business`).
+Páginas: `/premium` (pública) y `/panel/premium`. Empresa no se vende hasta aplicar la migración
+`20270101000001_plan_empresa.sql`. Sin `STRIPE_SECRET_KEY`, los botones guardan una solicitud
+(`premium_requests`) y el plan se activa en `/panel/admin`.
+
+Lo que cuesta dinero es el correo, así que cada plan tiene un tope de correos al mes. Los envíos salen de
+100 en 100 y quedan apuntados en `deliveries`: si uno se corta, la tarea de cada hora lo reanuda.
 
 ## Cobros (Stripe)
 
-`STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`. El producto y el precio (`lib/plans.ts`, 19,70 €/mes IVA
+`STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`. Los productos y precios (`lib/plans.ts`, IVA
 incluido) se crean solos en Stripe la primera vez, buscados por `lookup_key`. «Pagar con tarjeta» abre
 Stripe Checkout; `/api/webhooks/stripe` (eventos `checkout.session.completed`,
-`customer.subscription.updated|deleted`, `invoice.payment_failed`) da o quita Premium. «Gestionar mi
-suscripción» abre el portal de Stripe (facturas, tarjeta, cancelar al final del periodo).
+`customer.subscription.updated|deleted`, `invoice.payment_failed`) da o quita el plan. «Gestionar mi
+suscripción» abre el portal de Stripe (facturas, tarjeta, cambiar de plan, cancelar al final del periodo).
 `/api/health?deep=1` comprueba que la clave funciona.
 
 ## Carpetas

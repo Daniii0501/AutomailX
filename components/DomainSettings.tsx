@@ -1,5 +1,6 @@
 "use client";
 
+import { isPaid, type PlanId } from "@/lib/plans";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -8,7 +9,7 @@ import { fecha } from "@/lib/format-utils";
 type DnsRecord = { record: string; name: string; type: string; value: string; ttl?: string; priority?: number; status?: string };
 type Domain = { name: string; from_local: string; status: string; records: DnsRecord[]; checked_at: string | null };
 
-type Props = { plan: "free" | "pro"; domain: Domain | null; platformAddress: string; senderName: string };
+type Props = { plan: PlanId; domain: Domain | null; platformAddress: string; senderName: string };
 
 const STATUS: Record<string, { t: string; c: string }> = {
   verified: { t: "✓ Verificado", c: "bg-[#e9f7f0] text-[#145c3f]" },
@@ -62,15 +63,15 @@ export default function DomainSettings({ plan, domain, platformAddress, senderNa
 
   const header = (
     <div>
-      <h2 className="font-bold">Tu dominio de envío {plan !== "pro" && <span className="pill ml-1 bg-[#f1edff] align-middle text-brand">Premium</span>}</h2>
+      <h2 className="font-bold">Tu dominio de envío {!isPaid(plan) && <span className="pill ml-1 bg-[#f1edff] align-middle text-brand">Premium</span>}</h2>
       <p className="mt-1 text-sm text-muted">
-        Ahora tus newsletters salen desde <strong className="text-ink">{senderName} &lt;{domain && domain.status === "verified" && plan === "pro" ? `${domain.from_local}@${domain.name}` : platformAddress}&gt;</strong>.
+        Ahora tus newsletters salen desde <strong className="text-ink">{senderName} &lt;{domain && domain.status === "verified" && isPaid(plan) ? `${domain.from_local}@${domain.name}` : platformAddress}&gt;</strong>.
       </p>
     </div>
   );
 
   // Plan gratis
-  if (plan !== "pro") {
+  if (!isPaid(plan)) {
     return (
       <div className="card space-y-3 p-5">
         {header}

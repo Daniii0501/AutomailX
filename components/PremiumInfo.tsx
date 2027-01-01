@@ -1,4 +1,4 @@
-import { FREE, PREMIUM_FEATURES } from "@/lib/plans";
+import { num, PLANS, PREMIUM_FEATURES } from "@/lib/plans";
 
 export function PremiumFeatures() {
   return (
@@ -16,20 +16,28 @@ export function PremiumFeatures() {
 
 const FAQ = [
   {
+    q: "¿Cómo se cuentan los correos del mes?",
+    a: `Un correo es una newsletter que llega a una persona: si envías a 500 suscriptores, son 500. Premium incluye ${num(PLANS.pro.emailsPerMonth)} al mes (unos 5 envíos a una lista de 2.000) y Empresa ${num(PLANS.business.emailsPerMonth)}. Si necesitas más, escríbenos.`,
+  },
+  {
+    q: "¿Puedo pasar de Premium a Empresa?",
+    a: "Sí, desde tu panel. Pagas solo la diferencia de los días que quedan de mes. Si más adelante bajas, el cambio se aplica al acabar el mes que ya has pagado.",
+  },
+  {
     q: "¿Qué necesito para enviar desde mi dominio?",
     a: "Tener un dominio propio (por ejemplo tunegocio.com). Te damos tres datos para copiar en la web donde lo compraste y te guiamos paso a paso. No hace falta saber nada técnico.",
   },
   {
     q: "¿Y si no tengo dominio?",
-    a: "Puedes comprar uno en cualquier proveedor por unos 10 € al año. Mientras tanto, Premium te da newsletters sin límite y tus correos salen desde el dominio de AutoMailX.",
+    a: "Puedes comprar uno en cualquier proveedor por unos 10 € al año. Mientras tanto, tienes todo lo demás de tu plan y tus correos salen desde el dominio de AutoMailX.",
   },
   {
     q: "¿Qué pasa si vuelvo al plan gratis?",
-    a: `No pierdes nada: tus newsletters, tu lista y tus métricas se quedan. Vuelves a ${FREE.writesPerWeek} newsletters a la semana y tus correos salen otra vez desde el dominio de AutoMailX.`,
+    a: `No pierdes nada: tus newsletters, tu lista y tus métricas se quedan. Vuelves a ${PLANS.free.writesPerWeek} newsletters a la semana y al dominio de AutoMailX. Si tu lista pasa de ${PLANS.free.subscribers} suscriptores, tendrás que reducirla para poder enviar.`,
   },
   {
     q: "¿Puedo cancelar cuando quiera?",
-    a: "Sí, sin permanencia. Desde «Gestionar mi suscripción» cancelas en dos clics y sigues con Premium hasta el final del mes que ya has pagado.",
+    a: "Sí, sin permanencia. Desde «Gestionar mi suscripción» cancelas en dos clics y sigues con tu plan hasta el final del mes que ya has pagado.",
   },
   {
     q: "¿Cómo se paga?",

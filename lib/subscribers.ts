@@ -1,8 +1,8 @@
 import "server-only";
-import { getPublication } from "./data";
+import { getAccount, getPublication } from "./data";
 import { count, eq, inList, insert } from "./db";
 import { sendBatch, simpleMail, type Mail } from "./email";
-import { FREE } from "./plans";
+import { limitsFor, nextPlan, num, planName } from "./plans";
 import { isEmail, newToken, normEmail } from "./util";
 
 export type Subscriber = {
@@ -38,10 +38,12 @@ export async function addSubscribers(
   emails: string[],
   opts: { consent: boolean; source: string; name?: string; base: string },
 ): Promise<{ added: number; skipped: number; confirmationsSent: number; error?: string }> {
+  const { plan } = await getAccount(userId);
+  const max = limitsFor(plan).subscribers;
   const active = await count("subscribers", { user_id: eq(userId), status: inList(["pending", "confirmed"]) });
-  const room = FREE.subscribers - active;
-  if (room <= 0) return { added: 0, skipped: emails.length, confirmationsSent: 0, error: `Has llegado al máximo de ${FREE.subscribers} suscriptores del plan gratis.` };
-  const list = emails.slice(0, room);
+  const room = max - active;
+  if (room <= 0) return { added: 0, skipped: emails.length, confirmationsSent: 0, error: `Has llegado al máximo de ${num(max)} suscriptores de tu plan.${nextPlan(plan) ? ` Con ${planName(nextPlan(plan)!)} caben más.` : ""}` };
+  const list = emails.slice(0, Math.min(room, emails.length));
   const rows = list.map((email) => ({
     user_id: userId,
     email,
@@ -51,7 +53,10 @@ export async function addSubscribers(
     source: opts.source,
     ...(opts.consent ? { confirmed_at: new Date().toISOString() } : {}),
   }));
-  const inserted = rows.length ? await insert<{ email: string; token: string }>("subscribers", rows, { onConflict: "user_id,email", ignoreDuplicates: true }) : [];
+  const inserted: { email: string; token: string }[] = [];
+  for (let i = 0; i < rows.length; i += 500) {
+    inserted.push(...(await insert<{ email: string; token: string }>("subscribers", rows.slice(i, i + 500), { onConflict: "user_id,email", ignoreDuplicates: true })));
+  }
 
   let confirmationsSent = 0;
   if (!opts.consent && inserted.length) {

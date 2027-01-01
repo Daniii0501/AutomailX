@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { eq, one } from "@/lib/db";
 import { sendMail, simpleMail } from "@/lib/email";
 import { baseUrl, fail, json, open } from "@/lib/http";
-import { priceLabel } from "@/lib/plans";
+import { isPaid, PLAN_LISTS, planName, priceLabel } from "@/lib/plans";
 import { stripe, syncSubscription } from "@/lib/stripe";
 
 /**
@@ -28,17 +28,17 @@ export const POST = open(async (req) => {
         const subId = typeof s.subscription === "string" ? s.subscription : s.subscription.id;
         const sub = await stripe().subscriptions.retrieve(subId);
         const r = await syncSubscription(sub);
-        if (r?.plan === "pro") {
+        if (r && isPaid(r.plan)) {
           const u = await one<{ email: string }>("users", { select: "email", id: eq(r.userId) });
           if (u) {
             const m = simpleMail({
-              heading: "¡Bienvenido a Premium! ✨",
-              body: `Ya tienes newsletters sin límite y puedes enviar desde tu propio dominio (configúralo en Ajustes). Tu suscripción es de ${priceLabel()} al mes y puedes cancelarla cuando quieras.`,
+              heading: `¡Ya tienes ${planName(r.plan)}! ✨`,
+              body: `Tu plan incluye: ${PLAN_LISTS[r.plan].join("; ")}. El dominio se configura en Ajustes. Tu suscripción es de ${priceLabel(r.plan)} al mes y puedes cancelarla cuando quieras.`,
               buttonText: "Ir a mi panel",
               buttonUrl: `${base}/panel/premium`,
-              foot: "Recibes este correo porque te has suscrito a AutoMailX Premium.",
+              foot: "Recibes este correo porque te has suscrito a AutoMailX.",
             });
-            await sendMail({ to: u.email, subject: "Ya eres Premium en AutoMailX", ...m });
+            await sendMail({ to: u.email, subject: `Ya tienes ${planName(r.plan)} en AutoMailX`, ...m });
           }
         }
       }
@@ -55,13 +55,13 @@ export const POST = open(async (req) => {
       const u = customer ? await one<{ email: string }>("users", { select: "email", stripe_customer_id: eq(customer) }) : null;
       if (u) {
         const m = simpleMail({
-          heading: "No hemos podido cobrar tu Premium",
-          body: "Tu tarjeta ha rechazado el pago. Stripe lo volverá a intentar en unos días; para no perder Premium, revisa o cambia tu tarjeta.",
+          heading: "No hemos podido cobrar tu suscripción",
+          body: "Tu tarjeta ha rechazado el pago. Stripe lo volverá a intentar en unos días; para no perder tu plan, revisa o cambia tu tarjeta.",
           buttonText: "Revisar mi tarjeta",
           buttonUrl: `${base}/panel/premium`,
-          foot: "Recibes este correo porque tienes AutoMailX Premium.",
+          foot: "Recibes este correo porque tienes un plan de pago en AutoMailX.",
         });
-        await sendMail({ to: u.email, subject: "Problema con el pago de tu Premium", ...m });
+        await sendMail({ to: u.email, subject: "Problema con el pago de tu suscripción", ...m });
       }
       break;
     }

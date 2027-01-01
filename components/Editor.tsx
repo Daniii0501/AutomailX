@@ -102,13 +102,15 @@ export default function Editor(p: Props) {
     if (!(await save(true))) return;
     setBusy("send");
     try {
-      const r = await api<{ demo: boolean; sent: number; partial?: string }>(`/api/newsletters/${p.id}/send`, { body: {} });
+      const r = await api<{ demo: boolean; sent: number; partial?: string; pending?: boolean }>(`/api/newsletters/${p.id}/send`, { body: {} });
       setConfirmSend(false);
       setMsg({
         kind: r.partial ? "err" : "ok",
         text: r.demo
           ? `Marcada como enviada a ${plural(r.sent, "persona", "personas")} (modo prueba: no ha salido ningún correo real).`
-          : `¡Enviada a ${plural(r.sent, "persona", "personas")}!${r.partial ? ` Pero hubo un problema con algunos: ${r.partial}` : ""}`,
+          : r.pending
+            ? `Enviando: ya ha salido a ${plural(r.sent, "persona", "personas")}. Tu lista es grande; el resto sale solo, puedes cerrar la página.`
+            : `¡Enviada a ${plural(r.sent, "persona", "personas")}!${r.partial ? ` Pero hubo un problema con algunos: ${r.partial}` : ""}`,
       });
       router.refresh();
     } catch (e) {

@@ -1,13 +1,14 @@
 import { getAccount } from "@/lib/data";
 import { addDomain, isLocalPart, removeDomain, setLocalPart } from "@/lib/domains";
 import { authed, fail, json, readBody } from "@/lib/http";
+import { isPaid } from "@/lib/plans";
 import { hit } from "@/lib/rate";
 
-const PRO_ONLY = "Enviar desde tu propio dominio es una función Premium.";
+const PRO_ONLY = "Enviar desde tu propio dominio está incluido en Premium y Empresa.";
 
 /** Da de alta tu dominio en Resend y devuelve los registros DNS que tienes que poner. */
 export const POST = authed(async (req, user) => {
-  if ((await getAccount(user.id)).plan !== "pro") return fail(PRO_ONLY, 403);
+  if (!isPaid((await getAccount(user.id)).plan)) return fail(PRO_ONLY, 403);
   if (!(await hit(`domain:${user.id}`, 10))) return fail("Demasiados intentos por hoy.", 429);
   const b = await readBody(req);
   const local = typeof b.local === "string" && b.local.trim() ? b.local.trim().toLowerCase() : "hola";

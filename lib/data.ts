@@ -1,6 +1,7 @@
 import "server-only";
+import { isPlan, type PlanId } from "./plans";
 import { ANIMALS, isAnimal } from "./animals";
-import { eq, inList, one, select } from "./db";
+import { eq, inList, one, rpc, select } from "./db";
 import { isFormat, type FormatId } from "./formats";
 import {
   EMPTY_CUSTOM,
@@ -118,10 +119,22 @@ export function parseContent(x: unknown): Newsletter | null {
   return sanitizeNewsletter(x);
 }
 
-export type Account = { plan: "free" | "pro"; is_admin: boolean };
+export type Account = { plan: PlanId; is_admin: boolean };
 
 /** Plan y permisos del usuario. */
 export async function getAccount(userId: string): Promise<Account> {
   const a = await one<Account>("users", { select: "plan,is_admin", id: eq(userId) });
-  return { plan: a?.plan === "pro" ? "pro" : "free", is_admin: a?.is_admin === true };
+  return { plan: isPlan(a?.plan) ? a.plan : "free", is_admin: a?.is_admin === true };
+}
+
+let businessOk = false;
+/** ¿Admite ya la base de datos el plan Empresa? (migración 20270101000001). Sin ella no se vende. */
+export async function businessReady(): Promise<boolean> {
+  if (businessOk) return true;
+  try {
+    businessOk = ((await rpc<string[]>("amx_plans", {})) ?? []).includes("business");
+  } catch {
+    businessOk = false;
+  }
+  return businessOk;
 }

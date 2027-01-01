@@ -7,7 +7,7 @@ import { priceLabel } from "@/lib/plans";
 
 export const metadata = {
   title: "Premium · AutoMailX",
-  description: `Newsletters sin límite y envío desde tu propio dominio por ${priceLabel()} al mes.`,
+  description: `Envía desde tu propio dominio a una lista que crece. Premium por ${priceLabel("pro")} al mes y Empresa por ${priceLabel("business")}.`,
 };
 
 export default function PremiumPage() {
@@ -17,14 +17,14 @@ export default function PremiumPage() {
         <Brand />
         <Link href="/login" className="btn btn-soft !px-4 !py-2 text-sm">Entrar</Link>
       </header>
-      <main className="mx-auto max-w-4xl space-y-16 px-4 pt-8 pb-24 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-16 px-4 pt-8 pb-24 sm:px-6">
         <section className="text-center">
           <span className="pill bg-[#f1edff] text-brand">AutoMailX Premium</span>
           <h1 className="mx-auto mt-4 max-w-2xl text-[2.4rem] leading-tight font-bold sm:text-5xl">
-            Tu newsletter, <span className="text-gradient">con tu nombre y sin límites</span>
+            Tu newsletter, <span className="text-gradient">con tu nombre y sin quedarte corto</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted">
-            Envía desde tu propio dominio y escribe todas las newsletters que quieras. Por {priceLabel()} al mes.
+            Envía desde tu propio dominio y haz crecer tu lista. Desde {priceLabel("pro")} al mes.
           </p>
         </section>
 

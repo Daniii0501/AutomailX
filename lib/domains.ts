@@ -1,6 +1,7 @@
 import "server-only";
 import { eq, insert, one, remove, update } from "./db";
 import { platformDomain } from "./email";
+import { isPaid, isPlan } from "./plans";
 
 /**
  * Dominios de envío propios (Premium). Cada dominio se da de alta en la cuenta de Resend de AutoMailX;
@@ -176,7 +177,7 @@ export async function removeDomain(userId: string): Promise<DomainResult | { ok:
 /** Dirección propia con la que enviar, o null si no hay (o el usuario ya no es Premium). */
 export async function senderAddressFor(userId: string): Promise<string | null> {
   const [u, d] = await Promise.all([one<{ plan: string }>("users", { select: "plan", id: eq(userId) }), getDomain(userId)]);
-  if (u?.plan !== "pro" || !isVerified(d)) return null;
+  if (!isPlan(u?.plan) || !isPaid(u.plan) || !isVerified(d)) return null;
   return `${d!.from_local}@${d!.name}`;
 }
 

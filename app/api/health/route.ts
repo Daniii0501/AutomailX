@@ -1,5 +1,6 @@
 import { aiLabel } from "@/lib/ai";
 import { stripe, stripeEnabled, stripeTestMode } from "@/lib/stripe";
+import { businessReady } from "@/lib/data";
 import { count, dbConfigured, eq, inList, remove, rpc, select, update } from "@/lib/db";
 import { mailEnabled, platformAddress, senderMisconfigured, usingTestSender } from "@/lib/email";
 import { baseUrl, json } from "@/lib/http";
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
           ? "ok (remitente de pruebas: solo a tu propio correo)"
           : `ok (envía desde ${platformAddress()})`,
     payments: pay,
+    plans: (await businessReady()) ? "ok" : "falta la migración 20270101000001_plan_empresa.sql (el plan Empresa no se vende hasta aplicarla)",
     stats: process.env.RESEND_WEBHOOK_SECRET ? "ok" : "falta RESEND_WEBHOOK_SECRET (sin aperturas ni clics)",
     cron: process.env.CRON_SECRET ? "ok" : "falta CRON_SECRET",
     web: process.env.APP_URL || process.env.VERCEL ? `ok (${baseUrl(req)})` : "falta APP_URL (los enlaces de los correos automáticos saldrían mal)",

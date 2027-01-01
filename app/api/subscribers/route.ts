@@ -11,7 +11,7 @@ export const GET = authed(async (_req, user) => {
 /** Añade uno o varios correos (pegados). */
 export const POST = authed(async (req, user) => {
   const b = await readBody(req);
-  const emails = emailsIn(clean(b.emails, 50_000));
+  const emails = emailsIn(clean(b.emails, 500_000));
   if (!emails.length) return fail("No encuentro ningún correo válido en lo que has escrito.");
   const r = await addSubscribers(user.id, emails, { consent: b.consent === true, source: emails.length > 1 ? "import" : "manual", name: emails.length === 1 ? clean(b.name, 80) : "", base: baseUrl(req) });
   if (r.error && !r.added) return fail(r.error, 403);

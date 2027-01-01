@@ -126,7 +126,7 @@ export default function Home() {
         </section>
 
         {/* Planes */}
-        <section id="precios" className="mx-auto max-w-4xl scroll-mt-6 px-4 pb-20 sm:px-6">
+        <section id="precios" className="mx-auto max-w-5xl scroll-mt-6 px-4 pb-20 sm:px-6">
           <h2 className="text-center text-3xl font-bold sm:text-4xl">Empieza gratis. Crece con Premium.</h2>
           <p className="mt-2 mb-8 text-center text-muted">Sin tarjeta para empezar. <Link href="/premium" className="font-semibold text-brand underline-offset-2 hover:underline">Todo sobre Premium →</Link></p>
           <PricingCards context="public" />

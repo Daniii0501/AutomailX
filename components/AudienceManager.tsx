@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { fecha } from "@/lib/format-utils";
+import { num } from "@/lib/plans";
+import { SUB_STATUSES, type SubStatus } from "@/lib/sub-status";
 
-type Sub = { id: string; email: string; name: string; status: "pending" | "confirmed" | "unsubscribed" | "bounced"; source: string; created_at: string };
+type Sub = { id: string; email: string; name: string; status: SubStatus; source: string; created_at: string };
 
 const STATUS: Record<Sub["status"], { t: string; c: string }> = {
   confirmed: { t: "Confirmado", c: "bg-[#e9f7f0] text-[#145c3f]" },
@@ -14,17 +17,21 @@ const STATUS: Record<Sub["status"], { t: string; c: string }> = {
   bounced: { t: "Rebotado", c: "bg-[#fdecef] text-[#8a2236]" },
 };
 
-export default function AudienceManager({ subs, publicUrl, limit, mailOn }: { subs: Sub[]; publicUrl: string; limit: number; mailOn: boolean }) {
+export default function AudienceManager({ subs, counts, q, filter, publicUrl, limit, mailOn }: { subs: Sub[]; counts: Record<SubStatus, number>; q: string; filter: "all" | SubStatus; publicUrl: string; limit: number; mailOn: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [filter, setFilter] = useState<"all" | Sub["status"]>("all");
   const [copied, setCopied] = useState(false);
 
-  const active = subs.filter((s) => s.status === "pending" || s.status === "confirmed").length;
-  const shown = subs.filter((s) => filter === "all" || s.status === filter);
+  const active = counts.pending + counts.confirmed;
+  const total = SUB_STATUSES.reduce((a, s) => a + counts[s], 0);
+  const inFilter = filter === "all" ? total : counts[filter];
+  const href = (f: "all" | SubStatus) => {
+    const p = new URLSearchParams({ ...(f !== "all" ? { estado: f } : {}), ...(q ? { q } : {}) });
+    return `/panel/audiencia${p.size ? `?${p}` : ""}#lista`;
+  };
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -93,25 +100,32 @@ export default function AudienceManager({ subs, publicUrl, limit, mailOn }: { su
         </label>
         {msg && <p role="status" className={`banner ${msg.ok ? "banner-ok" : "banner-err"}`}>{msg.text}</p>}
         <button className="btn btn-primary" disabled={busy || text.trim().length < 5}>{busy ? "Añadiendo…" : "Añadir"}</button>
-        <p className="hint">{active} de {limit} en el plan gratis.</p>
+        <p className="hint">{Number.isFinite(limit) ? `${num(active)} de ${num(limit)} suscriptores de tu plan.` : `${num(active)} suscriptores. Tu plan no tiene límite.`}</p>
       </form>
 
-      <section>
+      <section id="lista" className="scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">Tu lista ({subs.length})</h2>
+          <h2 className="text-lg font-bold">Tu lista ({num(total)})</h2>
           <div className="flex flex-wrap gap-1.5">
-            {(["all", "confirmed", "pending", "unsubscribed", "bounced"] as const).map((f) => (
-              <button key={f} className="chip !px-3 !py-1 text-xs" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {(["all", ...SUB_STATUSES] as const).map((f) => (
+              <Link key={f} href={href(f)} scroll={false} className={`chip !px-3 !py-1 text-xs ${filter === f ? "!border-ink !bg-ink !text-white" : ""}`} aria-current={filter === f ? "true" : undefined}>
                 {f === "all" ? "Todos" : STATUS[f].t}
-              </button>
+              </Link>
             ))}
           </div>
         </div>
-        {shown.length === 0 ? (
-          <p className="card mt-3 p-6 text-center text-muted">{subs.length === 0 ? "Todavía no hay nadie. Añade tu propio correo para probar." : "Nadie con este estado."}</p>
+        {(total > 20 || q) && (
+          <form action="/panel/audiencia" className="mt-3 flex gap-2">
+            {filter !== "all" && <input type="hidden" name="estado" value={filter} />}
+            <input name="q" type="search" defaultValue={q} className="input text-sm" placeholder="Buscar por correo…" aria-label="Buscar en tu lista" />
+            <button className="btn btn-soft shrink-0">Buscar</button>
+          </form>
+        )}
+        {subs.length === 0 ? (
+          <p className="card mt-3 p-6 text-center text-muted">{total === 0 ? "Todavía no hay nadie. Añade tu propio correo para probar." : q ? "No hay nadie con ese correo." : "Nadie con este estado."}</p>
         ) : (
           <ul className="card mt-3 divide-y divide-line">
-            {shown.map((s) => (
+            {subs.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{s.email}</p>
@@ -127,6 +141,7 @@ export default function AudienceManager({ subs, publicUrl, limit, mailOn }: { su
             ))}
           </ul>
         )}
+        {!q && subs.length < inFilter && <p className="hint mt-2 text-center">Se ven las últimas {num(subs.length)} de {num(inFilter)}. Usa el buscador para encontrar a alguien.</p>}
       </section>
     </div>
   );

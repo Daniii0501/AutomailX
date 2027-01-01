@@ -73,20 +73,29 @@ function friendly(status: number, body: string): string {
   if (status === 422 && /`from`|from field|domain is not verified|not verified/i.test(body))
     return "El remitente no es válido o su dominio no está verificado en Resend. Revisa la variable MAIL_FROM (ejemplo: AutoMailX <hola@tudominio.com>) y que el dominio salga como «Verified» en Resend > Domains.";
   if (status === 422) return `Resend ha rechazado el correo: ${(body.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? body).slice(0, 160)}`;
+  if (/quota/i.test(body)) return "Se ha agotado el cupo de correos de Resend (diario o mensual).";
   if (status === 429) return "Resend dice que vamos demasiado rápido. Prueba en un minuto.";
   return `Resend ${status}: ${body.slice(0, 160)}`;
 }
 
-async function post(path: string, body: unknown): Promise<{ ok: boolean; error?: string; data?: unknown }> {
+type PostResult = { ok: boolean; error?: string; data?: unknown };
+
+async function post(path: string, body: unknown, key?: string, attempt = 1): Promise<PostResult> {
   try {
     const res = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}${path}`, {
       method: "POST",
-      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     });
     if (res.ok) return { ok: true, data: await res.json().catch(() => null) };
-    return { ok: false, error: friendly(res.status, await res.text()) };
+    const text = await res.text();
+    // Vamos demasiado rápido (no es falta de cupo): esperamos un poco y seguimos.
+    if (res.status === 429 && !/quota/i.test(text) && attempt < 5) {
+      await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+      return post(path, body, key, attempt + 1);
+    }
+    return { ok: false, error: friendly(res.status, text) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Error de red" };
   }
@@ -98,14 +107,14 @@ export async function sendMail(m: Mail): Promise<SendResult> {
   return { ok: r.ok, demo: false, sent: r.ok ? 1 : 0, error: r.error };
 }
 
-/** Envía en lotes de 100 (límite de Resend). */
-export async function sendBatch(mails: Mail[]): Promise<SendResult> {
+/** Envía en lotes de 100 (límite de Resend). Con `key`, repetir la misma petición no manda dos veces. */
+export async function sendBatch(mails: Mail[], key?: string): Promise<SendResult> {
   if (!mailEnabled()) return { ok: true, demo: true, sent: 0 };
   let sent = 0;
   const ids: (string | null)[] = [];
   for (let i = 0; i < mails.length; i += 100) {
     const chunk = mails.slice(i, i + 100);
-    const r = await post("/emails/batch", chunk.map(payload));
+    const r = await post("/emails/batch", chunk.map(payload), key && `${key}/${i}`);
     if (!r.ok) return { ok: false, demo: false, sent, error: r.error, ids };
     const list = (r.data as { data?: { id?: string }[] } | null)?.data ?? [];
     chunk.forEach((_, k) => ids.push(typeof list[k]?.id === "string" ? list[k].id! : null));

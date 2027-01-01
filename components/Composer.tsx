@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError, api } from "@/lib/client";
 import { FORMATS, FORMAT_IDS, type FormatId } from "@/lib/formats";
+import { nextPlan, planName, PLANS, type PlanId } from "@/lib/plans";
 import type { Look } from "@/lib/newsletter";
 import { useSpeech } from "./useSpeech";
 import WriterAvatar from "./WriterAvatar";
@@ -13,7 +14,7 @@ export type WriterLite = { id: string; name: string; look: Look; format: FormatI
 
 const STEPS = ["Leyendo tus notas…", "Buscando el ángulo…", "Escribiendo el borrador…", "Puliendo el asunto…", "Repasando que no se invente nada…", "Últimos retoques…"];
 
-export type WriteUsage = { plan: "free" | "pro"; used: number; limit: number };
+export type WriteUsage = { plan: PlanId; used: number; limit: number };
 
 export default function Composer({ writers, usage }: { writers: WriterLite[]; usage: WriteUsage }) {
   const router = useRouter();
@@ -23,7 +24,8 @@ export default function Composer({ writers, usage }: { writers: WriterLite[]; us
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
-  const [upsell, setUpsell] = useState(usage.plan === "free" && usage.used >= usage.limit);
+  const [upsell, setUpsell] = useState(nextPlan(usage.plan) !== null && usage.used >= usage.limit);
+  const next = nextPlan(usage.plan);
   const speech = useSpeech((t) => setBrief((b) => (b ? `${b.trimEnd()} ${t}` : t)));
   const writer = writers.find((w) => w.id === writerId) ?? writers[0];
 
@@ -140,24 +142,24 @@ export default function Composer({ writers, usage }: { writers: WriterLite[]; us
         <p className="hint">{format === "auto" && writer.format !== "auto" ? `Usará su estilo habitual: ${FORMATS[writer.format].label}.` : FORMATS[format].hint}.</p>
       </fieldset>
 
-      {upsell ? (
+      {upsell && next ? (
         <div className="mt-4 rounded-2xl border border-[#d9cffd] bg-[#f1edff] p-4">
-          <p className="font-semibold text-[#3a2b7a]">Has usado tus {usage.limit} newsletters gratis de esta semana</p>
-          <p className="mt-1 text-sm text-[#3a2b7a]">El lunes se reinicia el contador. Si no quieres esperar, con Premium escribes sin límite y envías desde tu propio dominio.</p>
-          <Link href="/panel/premium" className="btn btn-primary mt-3">Ver Premium</Link>
+          <p className="font-semibold text-[#3a2b7a]">Has usado tus {usage.limit} newsletters de esta semana</p>
+          <p className="mt-1 text-sm text-[#3a2b7a]">El lunes se reinicia el contador. Si no quieres esperar, con {planName(next)} {next === "business" ? "escribes sin límite" : `escribes ${PLANS.pro.writesPerWeek} a la semana y envías desde tu propio dominio`}.</p>
+          <Link href="/panel/premium" className="btn btn-primary mt-3">Ver {planName(next)}</Link>
         </div>
       ) : (
         error && <p role="alert" className="banner banner-err mt-4">{error}</p>
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={upsell}>
+        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={upsell && !!next}>
           Escribir newsletter
         </button>
-        {usage.plan === "free" && (
+        {next && (
           <p className="text-sm text-muted">
             Esta semana: <strong className="text-ink">{Math.min(usage.used, usage.limit)} de {usage.limit}</strong> newsletters ·{" "}
-            <Link href="/panel/premium" className="font-semibold text-brand underline-offset-2 hover:underline">Sin límite con Premium</Link>
+            <Link href="/panel/premium" className="font-semibold text-brand underline-offset-2 hover:underline">{next === "business" ? "Sin límite con Empresa" : `${PLANS.pro.writesPerWeek} con Premium`}</Link>
           </p>
         )}
       </div>

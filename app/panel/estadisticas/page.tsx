@@ -79,7 +79,7 @@ export default async function StatsPage({ searchParams }: { searchParams: SP }) 
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>En resend.com → <strong>Webhooks</strong> → <strong>Add Webhook</strong>.</li>
             <li>En <strong>Endpoint URL</strong> pon <code className="break-all">{site}/api/webhooks/resend</code> y marca todos los eventos <code>email.*</code>.</li>
-            <li>Copia el <strong>Signing Secret</strong> (empieza por <code>whsec_</code>) y guárdalo en Vercel como <code>RESEND_WEBHOOK_SECRET</code>.</li>
+            <li>Copia el <strong>Signing Secret</strong> (empieza por <code>whsec_</code>) y guárdalo en las variables de la web como <code>RESEND_WEBHOOK_SECRET</code>.</li>
             <li>En Resend → <strong>Domains</strong> → tu dominio, activa <strong>Open Tracking</strong> y <strong>Click Tracking</strong>.</li>
           </ol>
         </div>

@@ -1,4 +1,6 @@
 import "server-only";
+import { after } from "next/server";
+import { alertOwner } from "./alert";
 import { COOKIE, userFromToken, type User } from "./auth";
 import { DbError } from "./db";
 
@@ -23,7 +25,9 @@ export function sameOrigin(req: Request): boolean {
   if (!origin) return false;
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   try {
-    return new URL(origin).host === host;
+    const from = new URL(origin).host;
+    // Algunos alojamientos no reenvían el nombre público: APP_URL también vale.
+    return from === host || (!!process.env.APP_URL && from === new URL(process.env.APP_URL).host);
   } catch {
     return false;
   }
@@ -66,7 +70,7 @@ export function authed<P = Record<string, never>>(fn: (req: Request, user: User,
       if (!user) return fail("Tu sesión ha caducado. Vuelve a entrar.", 401);
       return await fn(req, user, (await ctx.params) ?? ({} as P));
     } catch (e) {
-      return handleError(e);
+      return handleError(e, req);
     }
   };
 }
@@ -77,13 +81,15 @@ export function open<P = Record<string, never>>(fn: (req: Request, params: P) =>
     try {
       return await fn(req, (await ctx.params) ?? ({} as P));
     } catch (e) {
-      return handleError(e);
+      return handleError(e, req);
     }
   };
 }
 
-function handleError(e: unknown): Response {
+function handleError(e: unknown, req: Request): Response {
   console.error("[api]", e);
+  const where = new URL(req.url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, "[id]");
+  after(() => alertOwner(where, e));
   if (e instanceof DbError && e.status === 503) return fail(e.message, 503);
   return fail("Algo ha fallado por nuestra parte. Vuelve a intentarlo en un momento.", 500);
 }

@@ -43,6 +43,19 @@ export function TrackingButton() {
   );
 }
 
+/** Descarga una copia de todos los datos. */
+export function BackupCard() {
+  return (
+    <div className="card space-y-2 p-5">
+      <p className="font-bold">Copia de seguridad</p>
+      <p className="text-sm text-muted">
+        Descarga usuarios, suscriptores, newsletters y métricas en un archivo. Contiene datos personales: guárdalo en un sitio seguro y no lo compartas.
+      </p>
+      <a className="btn btn-soft" href="/api/admin/backup" download>Descargar copia</a>
+    </div>
+  );
+}
+
 export default function AdminUsers({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");

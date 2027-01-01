@@ -71,7 +71,7 @@ function friendly(status: number, body: string): string {
     return "Resend solo deja escribir a tu propio correo hasta que verifiques un dominio (Resend > Domains).";
   if (status === 401 || status === 403) return "La clave de Resend no es válida.";
   if (status === 422 && /`from`|from field|domain is not verified|not verified/i.test(body))
-    return "El remitente no es válido o su dominio no está verificado en Resend. Revisa MAIL_FROM en Vercel (ejemplo: AutoMailX <hola@tudominio.com>) y que el dominio salga como «Verified» en Resend > Domains.";
+    return "El remitente no es válido o su dominio no está verificado en Resend. Revisa la variable MAIL_FROM (ejemplo: AutoMailX <hola@tudominio.com>) y que el dominio salga como «Verified» en Resend > Domains.";
   if (status === 422) return `Resend ha rechazado el correo: ${(body.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? body).slice(0, 160)}`;
   if (status === 429) return "Resend dice que vamos demasiado rápido. Prueba en un minuto.";
   return `Resend ${status}: ${body.slice(0, 160)}`;

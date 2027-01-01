@@ -74,8 +74,25 @@ SUPABASE_URL=http://localhost:3999 SUPABASE_SERVICE_ROLE_KEY=local-secret ALLOW_
 
 `dev/mock-postgrest.mjs` imita la parte de la API de Supabase que usa la app.
 
+## Alojamiento en Hostinger
+
+App Node.js normal: Node 22, `npm ci`, `npm run build`, `npm run start` (lee `PORT`). Hay que copiar todas las
+variables de `.env.example`, con `APP_URL` obligatoria.
+
+**Un plan de Hostinger solo admite una cuenta de GitHub a la vez.** Si el plan ya tiene otros proyectos
+conectados con otra cuenta, no pulses «Switch account»: sus despliegues se pararían.
+
 ## Temas a una hora exacta
 
-En Vercel Hobby los crons son diarios (06:30 UTC). Para que la hora elegida se respete, crea en
-[cron-job.org](https://cron-job.org) una tarea cada hora que llame a `https://TU-WEB/api/cron/topics`
-con la cabecera `Authorization: Bearer TU_CRON_SECRET`.
+Una sola tarea cada hora (`0 * * * *`) hace todo: temas programados y recordatorio semanal. En Hostinger > Cron Jobs:
+
+```bash
+curl -s -H "Authorization: Bearer TU_CRON_SECRET" https://TU-WEB/api/cron/tick
+```
+
+Repetirla no duplica nada. En Vercel Hobby los crons de `vercel.json` son diarios y siguen valiendo mientras la web esté allí.
+
+## Avisos de fallos y copias
+
+Los errores llegan por correo a `ALERT_EMAIL` o a los administradores (uno al día por tipo de fallo).
+En Administración > Copia de seguridad se descargan los datos en un archivo.

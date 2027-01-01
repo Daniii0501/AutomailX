@@ -1,4 +1,5 @@
 import "server-only";
+import { alertOwner } from "./alert";
 import { aiEnabled, suspiciousNumbers, writeNewsletter } from "./ai";
 import { insert } from "./db";
 import type { FormatId } from "./formats";
@@ -23,6 +24,7 @@ export async function createDraft(userId: string, writer: WriterProfile, brief: 
 
   const warnings: string[] = [];
   if (w.source === "simulated") {
+    if (aiEnabled()) await alertOwner("la IA no responde", w.error ?? "error desconocido");
     warnings.push(
       aiEnabled()
         ? `La IA ha fallado (${w.error ?? "error desconocido"}) y este borrador es un apaño automático. Prueba a escribirlo de nuevo.`

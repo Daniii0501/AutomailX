@@ -2,7 +2,7 @@ import { aiLabel } from "@/lib/ai";
 import { stripe, stripeEnabled, stripeTestMode } from "@/lib/stripe";
 import { count, dbConfigured, eq, inList, remove, rpc, select, update } from "@/lib/db";
 import { mailEnabled, platformAddress, senderMisconfigured, usingTestSender } from "@/lib/email";
-import { json } from "@/lib/http";
+import { baseUrl, json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -67,8 +67,10 @@ export async function GET(req: Request) {
     payments: pay,
     stats: process.env.RESEND_WEBHOOK_SECRET ? "ok" : "falta RESEND_WEBHOOK_SECRET (sin aperturas ni clics)",
     cron: process.env.CRON_SECRET ? "ok" : "falta CRON_SECRET",
+    web: process.env.APP_URL || process.env.VERCEL ? `ok (${baseUrl(req)})` : "falta APP_URL (los enlaces de los correos automáticos saldrían mal)",
+    alerts: process.env.ALERT_EMAIL ? "ok" : "ok (a los administradores; con ALERT_EMAIL también avisa si cae la base de datos)",
     demoLogin: process.env.ALLOW_DEMO_LOGIN === "1" ? "ACTIVADA (quítala antes de abrir la web al público)" : "desactivada",
-    region: process.env.VERCEL_REGION ?? "local",
+    region: process.env.VERCEL_REGION ?? "propio",
     node: process.version,
   });
 }

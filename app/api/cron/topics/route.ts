@@ -8,8 +8,7 @@ export const maxDuration = 300;
 
 /**
  * Escribe (y envía, si se pidió) los temas cuya fecha y hora de España ya han llegado.
- * En Vercel Hobby el cron es diario; para respetar la hora exacta, un servicio gratuito
- * (cron-job.org) puede llamar a esta dirección cada hora con la misma cabecera.
+ * Para respetar la hora elegida hay que llamarla cada hora: lo hace /api/cron/tick.
  */
 export const GET = open(async (req) => {
   const denied = cronGuard(req);

@@ -27,7 +27,8 @@ function filterFrag(col, raw) {
   else if (op === "in") {
     const items = val.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, ""));
     f = sql`${sql(col)}::text in ${sql(items)}`;
-  } else if (OPS[op]) f = sql`${sql(col)} ${sql.unsafe(OPS[op])} ${val}`;
+  } else if (op === "eq" && (val === "true" || val === "false")) f = sql`${sql(col)}::text = ${val}`; // postgres.js manda "true" como false
+  else if (OPS[op]) f = sql`${sql(col)} ${sql.unsafe(OPS[op])} ${val}`;
   else throw Object.assign(new Error(`operador no soportado: ${op}`), { status: 400 });
   return neg ? sql`not (${f})` : f;
 }

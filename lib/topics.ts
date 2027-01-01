@@ -91,6 +91,13 @@ export async function runTopic(t: Topic, user: { id: string; email: string }, ba
     return { ok: false, error: draft.error, retry: true };
   }
 
+  // Un borrador de emergencia (la IA falló) nunca se envía solo a los suscriptores.
+  if (opts.allowSend && t.mode === "send" && draft.source !== "ai") {
+    const note = "La IA ha fallado, así que no se ha enviado. Revísalo o escríbelo de nuevo antes de enviarlo.";
+    await set({ status: "drafted", error: note, newsletter_id: draft.id });
+    return { ok: true, newsletterId: draft.id, note };
+  }
+
   if (opts.allowSend && t.mode === "send") {
     const r = await deliverNewsletter(user, draft.id, base);
     if (r.ok) {

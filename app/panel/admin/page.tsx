@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import AdminUsers, { TrackingButton } from "@/components/AdminUsers";
+import AdminUsers, { BackupCard, TrackingButton } from "@/components/AdminUsers";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/data";
 import { isNull, select } from "@/lib/db";
@@ -37,6 +37,7 @@ export default async function AdminPage() {
           .sort((a, b) => Number(!!b.request && b.plan !== "pro") - Number(!!a.request && a.plan !== "pro"))}
       />
       <TrackingButton />
+      <BackupCard />
     </div>
   );
 }

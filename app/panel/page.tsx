@@ -61,7 +61,7 @@ export default async function PanelHome() {
 
       {!aiEnabled() && (
         <p className="banner banner-warn">
-          <strong>Modo simulado.</strong> Falta conectar la IA (variable <code>OPENAI_API_KEY</code> o <code>ANTHROPIC_API_KEY</code> en Vercel). Mientras tanto, los borradores solo reordenan tus notas.
+          <strong>Modo simulado.</strong> Falta conectar la IA (variable <code>OPENAI_API_KEY</code> o <code>ANTHROPIC_API_KEY</code>). Mientras tanto, los borradores solo reordenan tus notas.
         </p>
       )}
       {!mailEnabled() && (
@@ -71,7 +71,7 @@ export default async function PanelHome() {
       )}
       {demoLogin() && (
         <p className="banner banner-warn">
-          La <strong>entrada directa de pruebas</strong> está activada (<code>ALLOW_DEMO_LOGIN</code>). Quítala en Vercel antes de enseñar la web a nadie.
+          La <strong>entrada directa de pruebas</strong> está activada (<code>ALLOW_DEMO_LOGIN</code>). Quítala antes de enseñar la web a nadie.
         </p>
       )}
 
